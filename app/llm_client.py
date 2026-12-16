@@ -9,7 +9,7 @@ import urllib.request
 import urllib.error
 from typing import Optional, List, Dict, Any
 
-TIMEOUT_SECONDS = 15
+TIMEOUT_SECONDS = 5
 
 
 class LLMService:
@@ -95,21 +95,19 @@ class LLMService:
             "generationConfig": {"temperature": temp, "maxOutputTokens": 300}
         }).encode("utf-8")
 
-        models_to_try = [self.model or "gemini-flash-latest", "gemini-2.5-flash", "gemini-pro-latest", "gemini-flash-lite-latest"]
-        for m in models_to_try:
-            if m.startswith("models/"):
-                m = m[len("models/"):]
-            for _ in range(2):
-                try:
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={self.api_key}"
-                    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
-                        data = json.loads(resp.read().decode("utf-8"))
-                        text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-                        if text:
-                            return text
-                except Exception:
-                    pass
+        model_name = self.model or "gemini-flash-latest"
+        if model_name.startswith("models/"):
+            model_name = model_name[len("models/"):]
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={self.api_key}"
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if text:
+                    return text
+        except Exception:
+            pass
 
         return ""
 
